@@ -20,6 +20,7 @@ export function useScrollFrameSequence({
   const [useProceduralFallback, setUseProceduralFallback] = useState(false);
 
   const imagesRef = useRef<HTMLImageElement[]>([]);
+  const lastRenderedImgRef = useRef<HTMLImageElement | null>(null);
   const currentFrameRef = useRef<number>(1);
   const targetFrameRef = useRef<number>(1);
   const rafIdRef = useRef<number | null>(null);
@@ -116,7 +117,33 @@ export function useScrollFrameSequence({
     [totalFrames]
   );
 
-  // Render Frame function
+  // Helper to draw an HTMLImageElement centered/object-cover on canvas
+  const drawImageToCanvas = useCallback(
+    (ctx: CanvasRenderingContext2D, img: HTMLImageElement, width: number, height: number) => {
+      ctx.clearRect(0, 0, width, height);
+
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const canvasRatio = width / height;
+
+      let drawWidth = width;
+      let drawHeight = height;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (canvasRatio > imgRatio) {
+        drawHeight = width / imgRatio;
+        offsetY = (height - drawHeight) / 2;
+      } else {
+        drawWidth = height * imgRatio;
+        offsetX = (width - drawWidth) / 2;
+      }
+
+      ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+    },
+    []
+  );
+
+  // Render Frame function - Guaranteed NO WHITE CANVAS
   const renderFrame = useCallback(
     (frameIndex: number) => {
       const canvas = canvasRef.current;
@@ -132,33 +159,19 @@ export function useScrollFrameSequence({
       const img = imagesRef.current[idx];
 
       if (img && img.complete && img.naturalWidth > 0 && !useProceduralFallback) {
-        ctx.clearRect(0, 0, width, height);
-
-        const imgRatio = img.naturalWidth / img.naturalHeight;
-        const canvasRatio = width / height;
-
-        let drawWidth = width;
-        let drawHeight = height;
-        let offsetX = 0;
-        let offsetY = 0;
-
-        if (canvasRatio > imgRatio) {
-          drawHeight = width / imgRatio;
-          offsetY = (height - drawHeight) / 2;
-        } else {
-          drawWidth = height * imgRatio;
-          offsetX = (width - drawWidth) / 2;
-        }
-
-        ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+        drawImageToCanvas(ctx, img, width, height);
+        lastRenderedImgRef.current = img;
+      } else if (lastRenderedImgRef.current && !useProceduralFallback) {
+        // Fall back to last rendered frame to PREVENT white/blank canvas flicker
+        drawImageToCanvas(ctx, lastRenderedImgRef.current, width, height);
       } else {
         drawProceduralFrame(ctx, width, height, frameIndex);
       }
     },
-    [canvasRef, totalFrames, useProceduralFallback, drawProceduralFrame]
+    [canvasRef, totalFrames, useProceduralFallback, drawImageToCanvas, drawProceduralFrame]
   );
 
-  // Resize Listener & Canvas DPR setup
+  // Resize Listener & Canvas DPR setup - recalculates without resetting state
   const updateCanvasDimensions = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -179,10 +192,14 @@ export function useScrollFrameSequence({
   useEffect(() => {
     updateCanvasDimensions();
     window.addEventListener('resize', updateCanvasDimensions);
-    return () => window.removeEventListener('resize', updateCanvasDimensions);
+    window.addEventListener('orientationchange', updateCanvasDimensions);
+    return () => {
+      window.removeEventListener('resize', updateCanvasDimensions);
+      window.removeEventListener('orientationchange', updateCanvasDimensions);
+    };
   }, [updateCanvasDimensions]);
 
-  // Preload Images
+  // Preload Images - runs once, does NOT restart on resize
   useEffect(() => {
     let isCancelled = false;
     let loadedCounter = 0;
@@ -200,7 +217,7 @@ export function useScrollFrameSequence({
         const percent = Math.min(100, Math.floor((loadedCounter / totalFrames) * 100));
         setLoadProgress(percent);
 
-        // Immediately render frame 1 as soon as frame 1 finishes loading
+        // Render frame 1 immediately when ready
         if (i === 1 || loadedCounter === 1) {
           renderFrame(1);
         }
@@ -241,45 +258,58 @@ export function useScrollFrameSequence({
     };
   }, [totalFrames, getFrameUrl, renderFrame, isLoaded]);
 
-  // Scroll Listener & RAF Animation Loop
+  // Viewport-Aware Scroll Progress Calculation & RAF Animation Loop
   useEffect(() => {
     if (reducedMotion) {
       renderFrame(1);
       return;
     }
 
-    const handleScroll = () => {
+    const calculateScrollProgress = () => {
       const container = containerRef.current;
       if (!container) return;
 
       const rect = container.getBoundingClientRect();
-      const totalScrollableHeight = rect.height - window.innerHeight;
+      const viewportHeight = window.innerHeight;
+      const totalScrollableHeight = rect.height - viewportHeight;
 
       if (totalScrollableHeight <= 0) return;
 
+      // Viewport-aware scroll position relative to container top
       const currentScrollY = -rect.top;
-      const progress = Math.min(1, Math.max(0, currentScrollY / totalScrollableHeight));
 
-      const calculatedFrame = Math.min(totalFrames, Math.max(1, Math.round(progress * (totalFrames - 1)) + 1));
+      // Clamp scrollProgress between 0 (start) and 1 (end)
+      const scrollProgress = Math.min(1, Math.max(0, currentScrollY / totalScrollableHeight));
+
+      // Deterministic mapping: 0 -> frame 1, 1 -> frame totalFrames (240)
+      const calculatedFrame = Math.min(
+        totalFrames,
+        Math.max(1, Math.round(scrollProgress * (totalFrames - 1)) + 1)
+      );
       targetFrameRef.current = calculatedFrame;
     };
 
     const animate = () => {
-      if (Math.abs(targetFrameRef.current - currentFrameRef.current) > 0.02) {
-        currentFrameRef.current += (targetFrameRef.current - currentFrameRef.current) * 0.25;
+      if (Math.abs(targetFrameRef.current - currentFrameRef.current) > 0.01) {
+        currentFrameRef.current += (targetFrameRef.current - currentFrameRef.current) * 0.3;
         const roundedFrame = Math.min(totalFrames, Math.max(1, Math.round(currentFrameRef.current)));
         renderFrame(roundedFrame);
       }
       rafIdRef.current = requestAnimationFrame(animate);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('scroll', calculateScrollProgress, { passive: true });
+    window.addEventListener('resize', calculateScrollProgress, { passive: true });
+    window.addEventListener('orientationchange', calculateScrollProgress, { passive: true });
+
     rafIdRef.current = requestAnimationFrame(animate);
 
-    handleScroll();
+    calculateScrollProgress();
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', calculateScrollProgress);
+      window.removeEventListener('resize', calculateScrollProgress);
+      window.removeEventListener('orientationchange', calculateScrollProgress);
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     };
   }, [containerRef, totalFrames, renderFrame, reducedMotion]);
