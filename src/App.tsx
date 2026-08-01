@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Preloader } from './components/Preloader';
 import { Navbar } from './components/Navbar';
 import { FlowSequence } from './components/FlowSequence';
@@ -32,14 +32,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-slate-800 font-sans selection:bg-sky-500/20 selection:text-sky-900">
+    <div className="min-h-screen bg-[#FDFBF7] text-slate-800 font-sans selection:bg-sky-500/20 selection:text-sky-900 overflow-x-hidden w-full max-w-full">
       {/* 1. Preloader Overlay */}
       <Preloader progress={preloaderProgress} isLoaded={isPreloaderLoaded} />
 
       {/* 2. Modern Navbar */}
       <Navbar onOpenBooking={() => setIsBookingOpen(true)} />
 
-      {/* 3. Section 1: Hero 240-Frame Camera Journey */}
+      {/* 3. Section 1: Hero 240-Frame Camera Journey (Core Flow 1 animation completely untouched) */}
       <FlowSequence
         onOpenBooking={() => setIsBookingOpen(true)}
         reducedMotion={false}

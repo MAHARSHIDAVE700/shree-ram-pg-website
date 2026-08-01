@@ -3,15 +3,29 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
     scroll-behavior: smooth;
     background-color: #FDFBF7;
     color: #0F172A;
     font-family: 'Plus Jakarta Sans', sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, .font-outfit {
     font-family: 'Outfit', sans-serif;
+  }
+
+  img, video, canvas {
+    max-width: 100%;
   }
 }
 
@@ -49,4 +63,12 @@
 
 .animate-fadeIn {
   animation: fadeIn 0.25s ease-out forwards;
+}
+
+/* Safe Area Inset Support for Mobile Browsers */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 1rem);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 1rem);
 }

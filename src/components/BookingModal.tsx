@@ -30,6 +30,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
   }, [preselectedRoom]);
 
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -42,43 +54,44 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-xl rounded-3xl bg-[#FDFBF7] border border-sky-200 p-8 sm:p-10 shadow-2xl overflow-hidden text-slate-900">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md animate-fadeIn">
+      <div className="relative w-[calc(100%-1.5rem)] max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[#FDFBF7] border border-sky-200 p-5 sm:p-8 lg:p-10 shadow-2xl text-slate-900">
         <button
           onClick={onClose}
-          className="absolute top-6 right-6 p-2 rounded-full bg-slate-100 border border-slate-200 text-slate-600 hover:text-sky-600 transition-colors"
+          className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2 rounded-full bg-slate-100 border border-slate-200 text-slate-600 hover:text-sky-600 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center z-20"
+          aria-label="Close modal"
         >
           <X className="w-5 h-5" />
         </button>
 
         {isSubmitted ? (
-          <div className="py-12 text-center flex flex-col items-center">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 mb-6 animate-bounce">
-              <CheckCircle2 className="w-8 h-8" />
+          <div className="py-8 sm:py-12 text-center flex flex-col items-center">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 mb-4 sm:mb-6 animate-bounce">
+              <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
-            <h3 className="font-outfit text-3xl font-black text-slate-900 mb-2">Visit Scheduled!</h3>
-            <p className="text-slate-600 text-sm max-w-sm mb-6 font-medium">
+            <h3 className="font-outfit text-2xl sm:text-3xl font-black text-slate-900 mb-2">Visit Scheduled!</h3>
+            <p className="text-slate-600 text-xs sm:text-sm max-w-sm mb-6 font-medium">
               Thank you, <span className="text-sky-600 font-bold">{formData.name}</span>. We will call you at <span className="text-sky-600 font-bold">{formData.phone}</span> to confirm your tour of {PROPERTY_DETAILS.name}.
             </p>
             <span className="text-xs font-mono text-slate-400">Closing window...</span>
           </div>
         ) : (
           <div>
-            <div className="flex items-center space-x-2 text-sky-600 mb-2 font-mono text-xs font-bold">
+            <div className="flex items-center space-x-2 text-sky-600 mb-2 font-mono text-[11px] sm:text-xs font-bold">
               <Calendar className="w-4 h-4" />
               <span>VISIT RESERVATION</span>
             </div>
 
-            <h3 className="font-outfit text-3xl font-black text-slate-900 mb-2">
+            <h3 className="font-outfit text-2xl sm:text-3xl font-black text-slate-900 mb-2 pr-8">
               Book a Visit to {PROPERTY_DETAILS.name}
             </h3>
-            <p className="text-slate-600 text-xs sm:text-sm mb-8 font-medium leading-relaxed">
+            <p className="text-slate-600 text-xs sm:text-sm mb-6 sm:mb-8 font-medium leading-relaxed">
               Nagalpur Road, Mehsana, Gujarat. Choose your room preference to schedule a tour.
             </p>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
               <div>
-                <label className="block text-xs font-mono font-bold text-slate-700 uppercase mb-1">
+                <label className="block text-[11px] sm:text-xs font-mono font-bold text-slate-700 uppercase mb-1">
                   Full Name *
                 </label>
                 <input
@@ -87,13 +100,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   placeholder="e.g. Rahul Patel"
                   value={formData.name}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm min-h-[44px]"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div>
-                  <label className="block text-xs font-mono font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] sm:text-xs font-mono font-bold text-slate-700 uppercase mb-1">
                     Phone Number *
                   </label>
                   <input
@@ -102,12 +115,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     placeholder="+91 98250 12345"
                     value={formData.phone}
                     onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm min-h-[44px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] sm:text-xs font-mono font-bold text-slate-700 uppercase mb-1">
                     Email Address *
                   </label>
                   <input
@@ -116,20 +129,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     placeholder="name@example.com"
                     value={formData.email}
                     onChange={e => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm min-h-[44px]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div>
-                  <label className="block text-xs font-mono font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] sm:text-xs font-mono font-bold text-slate-700 uppercase mb-1">
                     Room Preference *
                   </label>
                   <select
                     value={formData.roomPreference}
                     onChange={e => setFormData({ ...formData, roomPreference: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm min-h-[44px]"
                   >
                     <option value="Single">Private Single Room</option>
                     <option value="Double Sharing">Double Sharing Suite</option>
@@ -138,7 +151,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-[11px] sm:text-xs font-mono font-bold text-slate-700 uppercase mb-1">
                     Expected Move-in Date *
                   </label>
                   <input
@@ -146,17 +159,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     required
                     value={formData.moveInDate}
                     onChange={e => setFormData({ ...formData, moveInDate: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-mono font-bold text-slate-700 uppercase mb-1">
+                <label className="block text-[11px] sm:text-xs font-mono font-bold text-slate-700 uppercase mb-1">
                   Message / Special Enquiries
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   placeholder="Ask any questions about pricing, food menu, or room availability..."
                   value={formData.message}
                   onChange={e => setFormData({ ...formData, message: e.target.value })}
@@ -166,7 +179,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-outfit font-extrabold text-xs uppercase tracking-widest transition-all flex items-center justify-center space-x-2 shadow-lg shadow-sky-500/20"
+                className="w-full py-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-outfit font-extrabold text-xs uppercase tracking-widest transition-all flex items-center justify-center space-x-2 shadow-lg shadow-sky-500/20 min-h-[48px]"
               >
                 <span>CONFIRM VISIT REQUEST</span>
                 <Send className="w-4 h-4" />
