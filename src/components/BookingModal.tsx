@@ -34,11 +34,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    const formattedMessage = 
+      `*New Visit Request - ${PROPERTY_DETAILS.name}*\n\n` +
+      `👤 *Name:* ${formData.name}\n` +
+      `📞 *Phone:* ${formData.phone}\n` +
+      `✉️ *Email:* ${formData.email}\n` +
+      `🛏️ *Room Preference:* ${formData.roomPreference}\n` +
+      `📅 *Expected Move-in Date:* ${formData.moveInDate || 'Not specified'}\n` +
+      `💬 *Message:* ${formData.message || 'No additional message'}`;
+
+    const cleanPhone = PROPERTY_DETAILS.whatsapp.replace(/[^0-9]/g, '');
+    const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(formattedMessage)}`;
+
+    window.open(whatsappUrl, '_blank');
     setIsSubmitted(true);
-    setTimeout(() => {
-      setIsSubmitted(false);
-      onClose();
-    }, 3000);
   };
 
   return (
@@ -52,15 +62,38 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         </button>
 
         {isSubmitted ? (
-          <div className="py-12 text-center flex flex-col items-center">
+          <div className="py-10 text-center flex flex-col items-center">
             <div className="w-16 h-16 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 mb-6 animate-bounce">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="font-outfit text-3xl font-black text-slate-900 mb-2">Visit Scheduled!</h3>
-            <p className="text-slate-600 text-sm max-w-sm mb-6 font-medium">
-              Thank you, <span className="text-sky-600 font-bold">{formData.name}</span>. We will call you at <span className="text-sky-600 font-bold">{formData.phone}</span> to confirm your tour of {PROPERTY_DETAILS.name}.
+            <h3 className="font-outfit text-3xl font-black text-slate-900 mb-2">Opening WhatsApp!</h3>
+            <p className="text-slate-600 text-sm max-w-sm mb-6 font-medium leading-relaxed">
+              Thank you, <span className="text-sky-600 font-bold">{formData.name}</span>. We are opening WhatsApp to send your booking details directly to <span className="text-sky-600 font-bold">{PROPERTY_DETAILS.name}</span>.
             </p>
-            <span className="text-xs font-mono text-slate-400">Closing window...</span>
+            <a
+              href={`https://wa.me/${PROPERTY_DETAILS.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                `*New Visit Request - ${PROPERTY_DETAILS.name}*\n\n` +
+                `👤 *Name:* ${formData.name}\n` +
+                `📞 *Phone:* ${formData.phone}\n` +
+                `✉️ *Email:* ${formData.email}\n` +
+                `🛏️ *Room Preference:* ${formData.roomPreference}\n` +
+                `📅 *Expected Move-in Date:* ${formData.moveInDate || 'Not specified'}\n` +
+                `💬 *Message:* ${formData.message || 'No additional message'}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center space-x-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider transition-colors mb-6 shadow-md"
+            >
+              <span>Click Here if WhatsApp didn't open</span>
+            </a>
+            <div>
+              <button
+                onClick={onClose}
+                className="text-xs font-mono text-slate-500 hover:text-slate-800 underline"
+              >
+                Close Window
+              </button>
+            </div>
           </div>
         ) : (
           <div>
@@ -99,7 +132,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <input
                     type="tel"
                     required
-                    placeholder="+91 98250 12345"
+                    placeholder="+91 81401 50700"
                     value={formData.phone}
                     onChange={e => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-sky-500 transition-colors shadow-sm"
